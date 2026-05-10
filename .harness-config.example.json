@@ -1,0 +1,8 @@
+{
+  "baseBranch": "main",
+  "testCommand": "./gradlew test",
+  "buildCommand": "./gradlew build -x test",
+  "adrDir": "docs/adr",
+  "e2eRepo": "../smoky",
+  "docsRepo": "../docs"
+}

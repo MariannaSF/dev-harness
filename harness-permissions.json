@@ -1,0 +1,25 @@
+{
+  "allow": [
+    "Bash(git *)",
+    "Bash(./gradlew *)",
+    "Bash(./mvnw *)",
+    "Bash(npm *)",
+    "Bash(make *)",
+    "Bash(go *)",
+    "Bash(pytest *)",
+    "Bash(cargo *)",
+    "Bash(codex *)",
+    "Bash(gh *)",
+    "Bash(mkdir *)",
+    "Bash(ls *)",
+    "Bash(command -v *)",
+    "Read(*)",
+    "Edit(*)",
+    "Write(*)"
+  ],
+  "deny": [
+    "Bash(rm -rf *)",
+    "Bash(git push --force *)",
+    "Bash(git reset --hard *)"
+  ]
+}
