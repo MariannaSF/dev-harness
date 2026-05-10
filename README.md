@@ -29,7 +29,7 @@ Add `.harness-config.json` to any repo root (copy from `.harness-config.example.
   "testCommand": "./gradlew test",
   "buildCommand": "./gradlew build -x test",
   "adrDir": "docs/adr",
-  "e2eRepo": "../smoky",
+  "e2eRepo": "../e2e-tests",
   "docsRepo": "../docs"
 }
 ```

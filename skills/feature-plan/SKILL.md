@@ -64,7 +64,7 @@ Condensed:
 Use your issue tracker to create a ticket for each item in plan-coding.md.
 
 **If using GitHub Issues:** use `gh issue create`
-**If using Jira:** use the jira-plugin:jira skill if available, otherwise the Jira CLI or API
+**If using Jira:** use the Jira CLI or API
 **If using Linear:** use the Linear CLI or API
 
 For each ticket:
