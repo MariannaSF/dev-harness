@@ -10,6 +10,7 @@
     "Bash(cargo *)",
     "Bash(codex *)",
     "Bash(gh *)",
+    "Bash(jq *)",
     "Bash(mkdir *)",
     "Bash(ls *)",
     "Bash(command -v *)",

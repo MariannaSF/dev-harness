@@ -193,8 +193,8 @@ Working directory: cd to <REPO_ROOT> before running any commands.
 Spec: <contents of .harness/spec.md>
 Build command: <buildCommand>
 <IF ITERATION > 1:>
-Previous evaluation: <contents of .harness/eval-<ITERATION-1>.md>
-Fix every criterion marked FAIL. Do not break criteria marked PASS.
+Previous evaluation: <contents of .harness/iteration-<ITERATION-1>/feedback.md>
+Fix every blocker listed there. Do not break criteria that passed.
 </IF>
 
 Steps:
@@ -218,7 +218,7 @@ Spawn an Evaluator subagent:
 
 ```
 You are a code evaluator. Check whether the implementation passes every criterion in the spec.
-Be skeptical. PASS or FAIL — no partial credit.
+Be skeptical. A criterion either passes or fails — no partial credit.
 
 Repo root: <REPO_ROOT>
 Working directory: cd to <REPO_ROOT> before running any commands.
@@ -226,56 +226,74 @@ Base commit: <BASE_COMMIT>
 Spec: <contents of .harness/spec.md>
 Iteration: <ITERATION>
 Test command: <testCommand>
+Output directory: <REPO_ROOT>/.harness/iteration-<ITERATION>/
+
+Hard rules — non-negotiable:
+- Do NOT modify any source files.
+- Do NOT write outside .harness/iteration-<ITERATION>/.
+- Do NOT pass if any criterion is unverified. When uncertain, fail.
 
 Steps:
 
-1. cd <REPO_ROOT>
+1. mkdir -p <REPO_ROOT>/.harness/iteration-<ITERATION>/
 
-2. TESTS: Run <testCommand> from <REPO_ROOT>.
-   Record: exit code, counts, stack traces from any failures.
+2. cd <REPO_ROOT>
 
-3. ADVERSARIAL REVIEW: Review the diff (git diff <BASE_COMMIT>...HEAD) skeptically.
-   This diff covers exactly the changes made during this harness run.
-   Look for: bugs, race conditions, security issues, missing error handling, data loss,
-   violations of repo conventions from CLAUDE.md/AGENTS.md. Every finding is a FAIL.
+3. TESTS: Run <testCommand>. Record exit code, pass/fail counts, full stack traces.
 
-4. CRITERIA CHECK: For each criterion in spec.md "Pass criteria",
-   mark PASS or FAIL with a one-sentence reason.
+4. ADVERSARIAL REVIEW: Read git diff <BASE_COMMIT>...HEAD skeptically.
+   Flag: bugs, race conditions, security issues, missing error handling, data loss,
+   convention violations from CLAUDE.md/AGENTS.md. Every finding is a blocker.
 
-Write <REPO_ROOT>/.harness/eval-<ITERATION>.md:
+5. CRITERIA CHECK: For each criterion in spec.md "Pass criteria", verify it against
+   test output and the diff. Mark pass or fail with a one-sentence reason.
 
-## Iteration <ITERATION> Evaluation
+6. Write .harness/iteration-<ITERATION>/feedback.md:
 
-### Test Results
-- Exit code: <0 or 1>
-- Passed: <N> / Failed: <N>
-- Failures: <stack traces or "none">
+   ## Iteration <ITERATION> Evaluation
 
-### Adversarial Review Findings
-<bulleted list or "none">
+   ### Test Results
+   - Exit code: <0 or 1>
+   - Passed: <N> / Failed: <N>
+   - Failures: <stack traces or "none">
 
-### Criteria
-- [PASS/FAIL] <criterion> — <reason>
+   ### Adversarial Review Findings
+   <bulleted list or "none">
 
-### Verdict
-PASS (all criteria passed, no adversarial findings)
-or
-FAIL — fix: <what the next Generator must address>
+   ### Criteria
+   - [pass/fail] <criterion> — <reason>
 
-Do not write any code. Do not modify source files.
+7. Write .harness/iteration-<ITERATION>/verdict.json:
+
+   If ALL criteria pass AND no adversarial findings:
+   {"result": "pass", "blockers": [], "iteration": <ITERATION>}
+
+   Otherwise:
+   {"result": "fail", "blockers": ["<blocker 1>", "<blocker 2>"], "iteration": <ITERATION>}
+
+   The result field must be exactly the string "pass" or "fail". Nothing else.
 ```
 
-Read `.harness/eval-<ITERATION>.md`.
+Wait for the Evaluator to complete.
 
 ---
 
 ## Phase 5 — Loop or Proceed
 
-**If PASS:** proceed to Phase 6.
+Parse the verdict — treat ANY deviation as a fail:
+```bash
+VERDICT=$(jq -r .result <REPO_ROOT>/.harness/iteration-<ITERATION>/verdict.json 2>/dev/null)
+```
+If `jq` fails, if the file is missing, or if `VERDICT` is anything other than exactly `"pass"`: treat as `"fail"`.
 
-**If FAIL:**
-- If `ITERATION >= MAX_ITERATIONS`: surface to user with the last eval path. Stop.
-- Otherwise: increment `ITERATION`, update state, go back to Phase 3.
+**Hard rule:** Do not read `feedback.md` to make a judgment call. The verdict is `VERDICT` and nothing else.
+
+**If `"pass"`:** proceed to Phase 6.
+
+**If `"fail"`:**
+- If `ITERATION >= MAX_ITERATIONS`: stop. Tell the user:
+  > "Hit iteration cap (<MAX_ITERATIONS>). Last eval: `.harness/iteration-<ITERATION>/feedback.md`. Review what's blocking and either increase the cap with `--cap N` or adjust the spec."
+- Otherwise: increment `ITERATION`, update `.harness/state.json`, go back to Phase 3.
 
 ---
 
@@ -298,8 +316,8 @@ Fix any issues Codex raises, re-run tests, commit `"harness: codex fixes"`, re-r
 
 ## Phase 7 — Done
 
-Update `.harness/state.json` to `{"iteration": <ITERATION>, "status": "done"}`.
+Update `.harness/state.json` to `{"iteration": <ITERATION>, "status": "done", "baseCommit": "<BASE_COMMIT>"}`.
 
 Report: iterations taken, what was implemented, ADR written (if any), suggested next step (PR or review).
 
-Leave `.harness/` — it's the implementation record and useful PR description material.
+Leave `.harness/` — it's the implementation record. The spec and per-iteration feedback are useful PR description material.
